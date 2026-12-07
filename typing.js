@@ -1,7 +1,7 @@
 /* ===================================================================
    TYPING.JS - MÀN HỌC THUỘC (gõ chữ)
-   Nạp SAU main.js. Dùng từ main.js: boDauAm(), khopAm(), confetti (thư viện ngoài).
-   Việc chấm đúng/sai nằm hết trong khopAm() (main.js); file này chỉ lo giao diện + luồng gõ.
+   Nạp SAU main.js. Dùng từ main.js: boDauAm(), khopGoChu(), confetti (thư viện ngoài).
+   Việc chấm đúng/sai nằm hết trong khopGoChu() (main.js); file này chỉ lo giao diện + luồng gõ.
 
    khoiTaoGoChu({ cacCau, soCau, sach, chuong })
      trả về { vao, roi, cuonXuongCuoi, render }
@@ -180,7 +180,7 @@ function khoiTaoGoChu(ctx) {
         datLaiInput();
         if (daGo === '') return;
 
-        if (khopAm(daGo, item.base)) {          // khopAm nằm trong main.js (tùy chế độ Dễ/Khó)
+        if (khopGoChu(daGo, item.base)) {       // khopGoChu nằm trong main.js (luật cố định, không có Dễ/Khó)
             tuHienTaiIndex++;
             capNhatUI();
             if (tuHienTaiIndex >= cacTu.length) hoanThanh();
