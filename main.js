@@ -7,13 +7,14 @@
      typing.js  : màn Học thuộc (gõ chữ)          -> khoiTaoGoChu()
      voice.js   : màn Trả bài (giọng nói) + mic   -> khoiTaoTraBai()
 
-   Cả typing.js và voice.js đều chỉ gọi khopAm(tuNghe, tuMauBase) và boDauAm().
+   typing.js (gõ chữ) gọi khopGoChu() - luật cố định, KHÔNG phụ thuộc Dễ/Khó.
+   voice.js (giọng nói) gọi khopAm() - có chế độ Dễ/Khó.
    Muốn sửa luật chấm đúng/sai: chỉ sửa trong main.js (mục 2 và 3).
 
    Mục lục main.js:
      1. DỮ LIỆU        : sách, chương, các câu
      2. TỪ ĐIỂN        : TU_DIEN (chỗ để bạn thêm/bớt nhóm âm)
-     3. SO KHỚP        : boDauAm, chế độ Khó, chế độ Dễ (từ điển), khopAm
+     3. SO KHỚP        : boDauAm, chế độ Khó, chế độ Dễ (từ điển), luật gõ chữ, khopAm
      4. GIAO DIỆN CHUNG: sáng/tối, Dễ/Khó, tab, màn Đọc, bàn phím điện thoại
      5. KHỞI ĐỘNG
    Debug: mở Console, gõ  khopAm('dang', 'vang')  để thử một cặp từ.
@@ -280,7 +281,46 @@ function khopTuDien(nghe, mau) {
     return CAU_HINH_DE.choPhepLechVan && !!a.van && !!b.van;
 }
 
-/* ------------------ 3c. HÀM CHÍNH ------------------ */
+/* ------------------ 3c. CHẤM CHO MÀN HỌC THUỘC (gõ chữ) ------------------ */
+/* Màn Học thuộc KHÔNG dùng chế độ Dễ/Khó. Chỉ chấp nhận đúng 5 kiểu nhầm dưới đây
+   (vẫn bỏ qua dấu thanh/dấu mũ/móc như trước vì gõ dấu trên điện thoại rất bất tiện).
+   Bật/tắt từng kiểu bằng cách đặt true/false. */
+const LUAT_GO_CHU = {
+    sX: true,       // s ≈ x            (đầu từ)  sáng ~ xáng
+    dGiD: true,     // d ≈ gi ≈ đ       (đầu từ)  dạy ~ giạy ~ đạy
+    nghNg: true,    // ng ≈ ngh         (đầu từ)  nghe ~ nge
+    cuoiNNg: true,  // -n ≈ -ng         (cuối từ) dân ~ dâng
+    cuoiCT: true    // -c ≈ -t          (cuối từ) các ~ cát
+};
+
+/** Đưa một từ (đã bỏ dấu) về khóa của màn Học thuộc. */
+function khoaGoChu(base) {
+    const C = LUAT_GO_CHU;
+    let s = base;
+
+    /* --- Phụ âm đầu --- (đ đã thành d nhờ boDauAm) */
+    if (C.nghNg) s = s.replace(/^ngh/, 'ng');
+    if (C.dGiD) {
+        s = s.replace(/^gi(?=[aeiouy])/, 'd');   // giáo -> dao
+        s = s.replace(/^gi/, 'di');              // gì, gìn -> di, din (i vừa thuộc "gi" vừa là nguyên âm)
+    }
+    if (C.sX) s = s.replace(/^s/, 'x');
+
+    /* --- Phụ âm cuối: chỉ xét khi đứng ngay sau nguyên âm (không đụng tới nh, ch) --- */
+    if (C.cuoiNNg) s = s.replace(/([aeiouy])ng$/, '$1n');
+    if (C.cuoiCT) s = s.replace(/([aeiouy])t$/, '$1c');
+    return s;
+}
+
+/** Từ người dùng GÕ có khớp từ mẫu không? (dùng riêng cho typing.js)
+ *  tuMauBase là từ mẫu ĐÃ bỏ dấu. */
+function khopGoChu(tuGo, tuMauBase) {
+    const go = boDauAm(tuGo);
+    if (!go) return false;
+    return go === tuMauBase || khoaGoChu(go) === khoaGoChu(tuMauBase);
+}
+
+/* ------------------ 3d. HÀM CHÍNH CHO TRẢ BÀI (giọng nói) ------------------ */
 
 /** Từ người dùng nói/gõ (chữ thô, có dấu hay không đều được) có khớp từ mẫu không?
  *  tuMauBase là từ mẫu ĐÃ bỏ dấu (chính là "base" lưu trong typing.js / voice.js).
@@ -349,6 +389,7 @@ function chuyenTab(ten) {
     if (ten !== 'hoc' && goChu) goChu.roi();          // rời Học thuộc: đóng bàn phím
     if (ten !== 'tra-bai' && traBai) traBai.dung();   // rời Trả bài: tắt mic
     if (ten === 'hoc' && goChu) goChu.vao();          // vào Học thuộc: mở bàn phím
+    btnCheDo.classList.toggle('hidden', ten !== 'tra-bai'); // Dễ/Khó chỉ còn tác dụng ở Trả bài
 }
 
 CAC_TAB.forEach(t => t.btn.addEventListener('click', () => chuyenTab(t.ten)));
@@ -395,6 +436,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let de = true; // mặc định: Dễ
     try { if (localStorage.getItem('cheDoDe') === '0') de = false; } catch (e) {}
     datCheDo(de, false);
+    btnCheDo.classList.add('hidden'); // tab mặc định là Đọc
 
     renderDoc();
     goChu = khoiTaoGoChu(ctx);
