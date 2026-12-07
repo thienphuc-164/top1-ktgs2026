@@ -92,9 +92,16 @@ html, body {
     padding: 8px;
 }
 
-/* Nút Dễ / Khó trên thanh trên cùng (đẩy sang phải, theme-btn nằm kế bên) */
-.che-do-btn {
+/* Nhóm nút bên phải (Dễ/Khó + đổi giao diện) - luôn dính sát mép phải,
+   kể cả khi nút Dễ/Khó bị ẩn (ẩn bằng .hidden ở nút con, không ẩn cả nhóm) */
+.tabs-phai {
     margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.che-do-btn {
     font-size: 14px;
     padding: 5px 12px;
     color: var(--text-muted);
